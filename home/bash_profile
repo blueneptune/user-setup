@@ -1,0 +1,5 @@
+# shellcheck shell=bash
+# user-setup: login shells (console, ssh, `bash -l`). Everything lives in
+# bashrc so that new terminal tabs, which aren't login shells, get the same.
+# shellcheck source=/dev/null
+[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"

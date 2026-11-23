@@ -1,0 +1,5 @@
+# shellcheck shell=bash
+# user-setup: run when a login shell exits.
+history -a 2>/dev/null
+# shellcheck source=/dev/null
+[ -r "${USERSETUP_CONFIG_DIR:-$HOME/.config/user-setup}/logout.sh" ] && . "${USERSETUP_CONFIG_DIR:-$HOME/.config/user-setup}/logout.sh"

@@ -1,0 +1,22 @@
+# user-setup: readline (the line editor in bash, python, psql …).
+
+set colored-stats on                  # colour completion lists like ls
+set colored-completion-prefix on      # highlight what you've typed so far
+set completion-ignore-case on
+set completion-map-case on            # - and _ match each other
+set show-all-if-ambiguous on          # one Tab lists the choices
+set mark-symlinked-directories on
+set skip-completed-text on
+set menu-complete-display-prefix on
+set enable-bracketed-paste on         # pasted text never runs by itself
+set bell-style none
+
+# Up/Down search history for lines starting with what you've typed.
+"\e[A": history-search-backward
+"\e[B": history-search-forward
+"\eOA": history-search-backward
+"\eOB": history-search-forward
+
+# Ctrl-Left/Right move by word.
+"\e[1;5C": forward-word
+"\e[1;5D": backward-word

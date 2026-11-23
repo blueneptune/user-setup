@@ -1,0 +1,83 @@
+# shellcheck shell=bash
+# user-setup's main startup file. ~/.bashrc is a small stub that sources
+# this, so `git pull` here updates every shell.
+#
+# Every bash reads it through the stub: login shells via ~/.bash_profile,
+# new terminal tabs directly, `ssh host cmd` non-interactively. Order:
+#
+#   all shells    /etc/bashrc, lib/core.sh, config.sh, env.d/*, env.sh
+#   interactive   theme, rc.d/*, tools.d/*, ~/.bashrc.d/*, local.d/*, local.sh
+#   login checks  login.d/* - in login shells, and at most every
+#                 USERSETUP_CHECK_INTERVAL_HOURS (12) in other terminals
+
+[ -n "$BASH_VERSION" ] || return 0
+_us_t_start=${EPOCHREALTIME//[!0-9]/}
+
+# System defaults first (Fedora/RHEL: completion, vte, colour ls …).
+# shellcheck source=/dev/null
+[ -f /etc/bashrc ] && . /etc/bashrc
+
+# bash 5.1+ only (RHEL 9+, Fedora, Debian 12+, Ubuntu 22.04+); older ones
+# just get the system defaults above.
+if (( BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1) )); then
+    return 0
+fi
+
+: "${USERSETUP_HOME:=${BASH_SOURCE[0]%/home/bashrc}}"
+export USERSETUP_HOME
+
+# shellcheck source=../lib/core.sh
+. "$USERSETUP_HOME/lib/core.sh"
+
+# Your settings, then the environment every shell needs.
+# shellcheck source=/dev/null
+[[ -r $USERSETUP_CONFIG_DIR/config.sh ]] && . "$USERSETUP_CONFIG_DIR/config.sh"
+_us_read_disabled
+_us_source_dir "$USERSETUP_HOME/env.d"
+# shellcheck source=/dev/null
+[[ -r $USERSETUP_CONFIG_DIR/env.sh ]] && . "$USERSETUP_CONFIG_DIR/env.sh"
+
+# Scripts, scp, `ssh host cmd`: stop here, silently.
+[[ $- == *i* ]] || return 0
+
+# shellcheck source=../lib/colors.sh
+. "$USERSETUP_HOME/lib/colors.sh"
+us_load_theme
+
+_us_source_dir "$USERSETUP_HOME/rc.d"
+_us_source_dir "$USERSETUP_HOME/tools.d"
+
+# Fedora's convention: other packages and older setups drop files in ~/.bashrc.d.
+if us_enabled bashrc.d && [[ -d $HOME/.bashrc.d ]]; then
+    for _us_rc in "$HOME"/.bashrc.d/*; do
+        # shellcheck source=/dev/null
+        [[ -f $_us_rc ]] && . "$_us_rc"
+    done
+    unset _us_rc
+fi
+
+# Yours last, so they win.
+_us_source_dir "$USERSETUP_CONFIG_DIR/local.d"
+# shellcheck source=/dev/null
+[[ -r $USERSETUP_CONFIG_DIR/local.sh ]] && . "$USERSETUP_CONFIG_DIR/local.sh"
+
+_us_install_precmd
+
+# Login checks: password expiry, kube access, updates, a tip.
+# Not in shells started from this one (USERSETUP_CHECKS_DONE is exported),
+# and only when there's a terminal to read them.
+_us_run_login_checks() {
+    if [[ $1 != force ]]; then
+        [[ -n $USERSETUP_CHECKS_DONE || ! -t 1 ]] && return 0
+        if ! shopt -q login_shell && ! us_stamp_due login-checks $(( ${USERSETUP_CHECK_INTERVAL_HOURS:-12} * 3600 )); then
+            return 0
+        fi
+    fi
+    export USERSETUP_CHECKS_DONE=1
+    us_stamp_set login-checks
+    _us_source_dir "$USERSETUP_HOME/login.d"
+}
+_us_run_login_checks
+
+[[ -n $USERSETUP_PROFILE ]] && _us_timings+=("$(( ${EPOCHREALTIME//[!0-9]/} - _us_t_start )) (total)")
+:

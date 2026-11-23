@@ -1,0 +1,20 @@
+# One of these is shown at login (login.d/90-hints.sh). Add your own.
+shellctl doctor checks your install, tools, kube access and startup time.
+shellctl theme shows every colour theme; shellctl theme forest switches.
+shellctl disable NAME turns a module off; shellctl list shows them all.
+Type the start of a command and press Up: history only shows matching lines.
+Ctrl-R searches history; Ctrl-S searches forward again.
+`kctx` switches kube context and `kns` switches namespace (tab-completes both).
+`koff` hides the ⎈ kube segment in this shell; `kon` brings it back.
+cd into a project with a .venv and it activates; leave and it deactivates.
+Type a directory name on its own to cd into it (autocd).
+`up 3` goes up three directories; `-` goes back to the previous one.
+`mkcd dir` makes a directory and moves into it.
+`extract file.tar.gz` unpacks any archive type.
+`bak file` copies file to file.<timestamp>.bak before you edit it.
+`path` lists PATH one entry per line and flags directories that don't exist.
+A failed command shows its exit status (and signal, e.g. 130 INT) in the prompt.
+Commands slower than 3s show how long they took.
+Start a line with a space to keep it out of history.
+**<Tab> after a command fuzzy-completes paths, once fzf is installed.
+Machine-specific tweaks go in ~/.config/user-setup/local.sh, outside the repo.
