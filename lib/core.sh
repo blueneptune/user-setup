@@ -239,11 +239,23 @@ _us_precmd() {
 # command you typed after a prompt, then disarms (one [[ ]] test per
 # command after that). bash 5.2 can't do this from PS0: assignments made
 # while expanding a prompt don't persist.
+#
+# us_add_preexec FUNC: run FUNC "the command" just before a command you
+# typed starts (e.g. to put it in the terminal title).
+declare -ga _us_preexec_hooks=()
+us_add_preexec() {
+    local h
+    for h in "${_us_preexec_hooks[@]}"; do [[ $h == "$1" ]] && return 0; done
+    _us_preexec_hooks+=("$1")
+}
 _us_armed=
 _us_preexec() {
     [[ -n $_us_armed ]] || return 0
     _us_armed=
     _us_cmd_t0=${EPOCHREALTIME//[!0-9]/}
+    local h
+    # BASH_COMMAND stays the trapped command while the trap runs.
+    for h in "${_us_preexec_hooks[@]}"; do "$h" "$BASH_COMMAND"; done
 }
 _us_arm() { _us_armed=1; }
 
@@ -252,7 +264,13 @@ _us_install_precmd() {
     local e
     if [[ ${PROMPT_COMMAND@a} == *a* ]]; then
         for e in "${PROMPT_COMMAND[@]}"; do
-            [[ $e == _us_precmd || $e == _us_arm ]] || pc+=("$e")
+            [[ $e == _us_precmd || $e == _us_arm ]] && continue
+            # The title module sets the title; drop the system's own
+            # (/etc/bashrc's printf), which would overwrite it.
+            if [[ -n $_us_title ]]; then
+                case $e in *'\033]0;'* | *$'\e]0;'* | /etc/sysconfig/bash-prompt-*) continue ;; esac
+            fi
+            pc+=("$e")
         done
     elif [[ -n $PROMPT_COMMAND ]]; then
         pc=("$PROMPT_COMMAND")

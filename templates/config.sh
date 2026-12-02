@@ -12,6 +12,11 @@
 #USERSETUP_PROMPT_DURATION_MIN=3     # seconds before "took Ns" appears
 #USERSETUP_ASCII=1                   # no Unicode glyphs
 
+# Terminal/IDE tab title: %p project  %d dir  %w path  %h host  %u user  %k kube context
+#USERSETUP_TITLE_FORMAT='shell:%p'
+#USERSETUP_TITLE_SSH_FORMAT='%h shell:%p'
+#USERSETUP_TITLE_COMMAND=1           # show the running command while it runs
+
 # Python venvs: auto-activate below these directories
 #USERSETUP_VENV_ROOTS=("$HOME")
 #USERSETUP_VENV_DIRS=(.venv venv)

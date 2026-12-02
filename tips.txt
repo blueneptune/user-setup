@@ -18,3 +18,4 @@ Commands slower than 3s show how long they took.
 Start a line with a space to keep it out of history.
 **<Tab> after a command fuzzy-completes paths, once fzf is installed.
 Machine-specific tweaks go in ~/.config/user-setup/local.sh, outside the repo.
+Tabs are titled shell:<project>; change it with: shellctl set USERSETUP_TITLE_FORMAT 'shell:%p (%k)'

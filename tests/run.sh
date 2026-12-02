@@ -148,14 +148,19 @@ check "hostile branch/dir names aren't executed" test ! -e "$H/pwned" -a ! -e "$
 
 echo "prompt under a real terminal (status, duration)"
 if command -v script >/dev/null; then
-    cmds=$'false\necho "S=$_us_last_status"\nsleep 3.2\necho "PS1=${PS1@P}"\n(exit 130)\necho "PS1err=${PS1@P}"\n\necho "S2=$_us_last_status"\nexit'
-    out=$( (sleep 1.5; while IFS= read -r l; do printf '%s\n' "$l"; sleep 0.4; done <<<"$cmds"; sleep 4) |
+    cmds=$'false\necho "S=$_us_last_status"\nsleep 3.2\necho "PS1=${PS1@P}"\n(exit 130)\necho "PS1err=${PS1@P}"\n\necho "S2=$_us_last_status"\nmkdir -p ~/repo/sub; cd ~/repo/sub\nsleep 0.1\nexit'
+    raw=$( (sleep 1.5; while IFS= read -r l; do printf '%s\n' "$l"; sleep 0.4; done <<<"$cmds"; sleep 4) |
         "${sh_env[@]}" script -qec "bash -i" /dev/null 2>&1 | tr -d '\r' | sed 's/\x1b\[?2004[hl]//g')
+    # Without the title sequences, so output lines start where they should.
+    out=$(sed 's/\x1b\][^\x07]*\x07//g' <<<"$raw")
     [[ -n $verbose ]] && echo "$out"
     check "exit status captured" grep -qa '^S=1' <<<"$out"
     check "slow command shows duration" grep -qaE '^PS1=.*took 3\.[0-9]s' <<<"$out"
     check "failure shows status and signal" grep -qaE '^PS1err=.*130 INT' <<<"$out"
     check "empty Enter clears the failure" grep -qa '^S2=0' <<<"$out"
+    check "title names the git project" grep -qaF $'\e]0;shell:repo\a' <<<"$raw"
+    check "title shows the running command" grep -qaF $'\e]0;shell:repo › sleep 0.1\a' <<<"$raw"
+    check "system title printf removed" bash -c '! grep -qaF $'"'"'\e]0;'"'"'"$1@" <<<"$2"' _ "$USER" "$raw"
 else
     echo "  (skipped: no script(1))"
 fi

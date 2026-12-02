@@ -4,7 +4,7 @@ A modular bash setup you install once per machine and update with `git pull`.
 Each feature is a small file you can read, turn off, or copy from.
 
 ```
-╭─ you@host ~/development/project ⎇ main*+ ⎈ blt-core:default (project) took 4.2s ✘ 1
+╭─ you@host ~/development/project ⎇ main*+ ⎈ my-cluster:default (project) took 4.2s ✘ 1
 ╰─❯
 ```
 
@@ -43,6 +43,7 @@ Needs bash 5.1+ (RHEL/Rocky/Alma 9+, Fedora, Debian 12+, Ubuntu 22.04+).
 | **Tool discovery** | Tools are picked up when installed and skipped when not. That covers completion for ~25 CLIs (helm, flux, k9s, gh, uv, ruff, terraform, aws …) plus fzf, zoxide, direnv, pyenv, nvm, sdkman. Completion scripts are cached until the tool is upgraded and only load the first time you press Tab. |
 | **Search paths** | `~/.local/bin`, `~/bin`, cargo, go, krew, pnpm, npm-global, deno, bun, dotnet and JetBrains Toolbox are each added only if the directory exists. Add your own with `USERSETUP_PATH_EXTRA`. |
 | **Colour** | 5 themes (`shellctl theme` previews them). ls/grep/diff/ip/man pages are coloured. It falls back to 8 colours on terminals that need it and honours `NO_COLOR`. |
+| **Tab title** | Terminal and IDE tabs are named `shell:<project>`: the git repo's name, else the directory. While a command runs it shows `shell:<project> › make test`. Over ssh the host is put in front. Set the format with `USERSETUP_TITLE_FORMAT` (`%p %d %w %h %u %k`). |
 | **History** | 100k lines, timestamps, no duplicates, saved after every command. Up/Down search for lines starting with what you've typed. |
 | **Shell type** | login/ssh/tmux/container/root/sudo/IDE are detected (`$USERSETUP_SHELL_KIND`, `us_is ssh`). Toolbox/podman containers get a badge in the prompt. |
 
@@ -60,6 +61,18 @@ shellctl timing               per-module startup cost
 shellctl edit [local|config|env]
 shellctl update | reload
 ```
+
+### Getting the tab title to show
+
+It's the standard xterm title sequence, but some apps only show it after a setting change:
+
+- **JetBrains IDEs (PyCharm, IntelliJ …):** Settings → Tools → Terminal → *Show application title*.
+  Without it, tabs keep their own "Local" names.
+- **VS Code:** set `"terminal.integrated.tabs.title": "${sequence}"` in settings.json.
+- **tmux:** `set -g set-titles on` and `set -g set-titles-string '#T'` pass it to the outer terminal.
+- GNOME Terminal, Konsole, kitty, WezTerm, Alacritty: on already.
+
+`shellctl disable title` hands the title back to the system default (`user@host:dir`).
 
 ## Your files
 
