@@ -38,7 +38,9 @@ declare -gA _us_signals=([129]=HUP [130]=INT [131]=QUIT [134]=ABRT [137]=KILL [1
 # 4.2s, 1m03s, 2h05m
 _us_fmt_ms() {
     local ms=$1 s
-    if (( ms < 60000 )); then
+    if [[ -z $EPOCHREALTIME ]] && (( ms < 60000 )); then
+        REPLY="$(( ms / 1000 ))s"   # bash < 5.0: whole seconds only
+    elif (( ms < 60000 )); then
         printf -v REPLY '%d.%ds' $(( ms / 1000 )) $(( ms % 1000 / 100 ))
     else
         s=$(( ms / 1000 ))

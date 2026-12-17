@@ -16,7 +16,8 @@ bad() { fail=$((fail + 1)); printf '  \e[31mFAIL\e[0m %s\n' "$1"; [[ -n ${2:-} ]
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
 # A clean environment: nothing from the shell running the tests leaks in.
-sh_env=(env -i HOME="$H" USER="${USER:-tester}" LOGNAME="${USER:-tester}" TERM=xterm-256color
+: "${USER:=$(id -un)}"
+sh_env=(env -i HOME="$H" USER="$USER" LOGNAME="${USER:-tester}" TERM=xterm-256color
     LANG=C.UTF-8 PATH="$H/bin:/usr/local/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$sandbox/run")
 mkdir -p "$sandbox/run"
 
@@ -155,7 +156,7 @@ if command -v script >/dev/null; then
     out=$(sed 's/\x1b\][^\x07]*\x07//g' <<<"$raw")
     [[ -n $verbose ]] && echo "$out"
     check "exit status captured" grep -qa '^S=1' <<<"$out"
-    check "slow command shows duration" grep -qaE '^PS1=.*took 3\.[0-9]s' <<<"$out"
+    check "slow command shows duration" grep -qaE '^PS1=.*took (3\.[0-9]|[34])s' <<<"$out"
     check "failure shows status and signal" grep -qaE '^PS1err=.*130 INT' <<<"$out"
     check "empty Enter clears the failure" grep -qa '^S2=0' <<<"$out"
     check "title names the git project" grep -qaF $'\e]0;shell:repo\a' <<<"$raw"

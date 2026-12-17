@@ -11,17 +11,18 @@
 #                 USERSETUP_CHECK_INTERVAL_HOURS (12) in other terminals
 
 [ -n "$BASH_VERSION" ] || return 0
-_us_t_start=${EPOCHREALTIME//[!0-9]/}
+# Microseconds; bash < 5.0 has no EPOCHREALTIME, so whole seconds there.
+if [ -n "$EPOCHREALTIME" ]; then _us_t_start=${EPOCHREALTIME//[!0-9]/}; else printf -v _us_t_start '%(%s)T000000' -1; fi
 
 # System defaults first (Fedora/RHEL: completion, vte, colour ls …).
 # shellcheck source=/dev/null
 [ -f /etc/bashrc ] && . /etc/bashrc
 
-# bash 5.1+ only (RHEL 9+, Fedora, Debian 12+, Ubuntu 22.04+); older ones
-# get the system defaults above, and are told so.
-if (( BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1) )); then
+# bash 4.4+ (RHEL 8+, Debian 10+, Ubuntu 18.04+); older ones get the
+# system defaults above, and are told so.
+if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
     case $- in
-        *i*) printf 'user-setup: not loaded: needs bash 5.1 or newer, this is %s.\n' "$BASH_VERSION" >&2 ;;
+        *i*) printf 'user-setup: not loaded: needs bash 4.4 or newer, this is %s.\n' "$BASH_VERSION" >&2 ;;
     esac
     return 0
 fi
@@ -82,5 +83,5 @@ _us_run_login_checks() {
 }
 _us_run_login_checks
 
-[[ -n $USERSETUP_PROFILE ]] && _us_timings+=("$(( ${EPOCHREALTIME//[!0-9]/} - _us_t_start )) (total)")
+[[ -n $USERSETUP_PROFILE ]] && { _us_now; _us_timings+=("$(( REPLY - _us_t_start )) (total)"); }
 :

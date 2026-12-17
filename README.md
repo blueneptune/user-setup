@@ -30,7 +30,9 @@ The stubs are plain files, not symlinks. Installers that append to
 the repo. `shellctl doctor` lists any such lines so you can move them into
 `local.sh`.
 
-Needs bash 5.1+ (RHEL/Rocky/Alma 9+, Fedora, Debian 12+, Ubuntu 22.04+).
+Needs bash 4.4+ (RHEL/Rocky/Alma 8+, Fedora, Debian 10+, Ubuntu 18.04+). On bash
+< 5.0 command durations count whole seconds and `shellctl timing` has no
+per-module breakdown; everything else is the same.
 
 ## What you get
 

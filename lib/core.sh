@@ -92,6 +92,14 @@ _us_module_name() {
 
 # _us_source_dir DIR: source DIR/*.sh in order, skipping disabled modules.
 # With USERSETUP_PROFILE set, records how long each one took.
+# _us_now: REPLY = microseconds since the epoch. bash < 5.0 has no
+# EPOCHREALTIME, so there it's whole seconds (fine for "took 12s").
+if [[ -n $EPOCHREALTIME ]]; then
+    _us_now() { REPLY=${EPOCHREALTIME//[!0-9]/}; }
+else
+    _us_now() { printf -v REPLY '%(%s)T000000' -1; }
+fi
+
 declare -ga _us_timings=()
 _us_source_dir() {
     local __us_sd_file __us_sd_t0 __us_sd_name
@@ -101,10 +109,11 @@ _us_source_dir() {
         __us_sd_name=$REPLY
         us_enabled "$__us_sd_name" || continue
         if [[ -n $USERSETUP_PROFILE ]]; then
-            __us_sd_t0=${EPOCHREALTIME//[!0-9]/}
+            _us_now; __us_sd_t0=$REPLY
             # shellcheck source=/dev/null
             . "$__us_sd_file"
-            _us_timings+=("$(( ${EPOCHREALTIME//[!0-9]/} - __us_sd_t0 )) ${1##*/}/$__us_sd_name")
+            _us_now
+            _us_timings+=("$(( REPLY - __us_sd_t0 )) ${1##*/}/$__us_sd_name")
         else
             # shellcheck source=/dev/null
             . "$__us_sd_file"
@@ -217,7 +226,8 @@ _us_precmd() {
     _us_last_pipestatus=("${PIPESTATUS[@]}")
     _us_last_status=${_us_last_pipestatus[-1]}
     if [[ -n $_us_cmd_t0 ]]; then
-        _us_last_ms=$(( (${EPOCHREALTIME//[!0-9]/} - _us_cmd_t0) / 1000 ))
+        _us_now
+        _us_last_ms=$(( (REPLY - _us_cmd_t0) / 1000 ))
         _us_cmd_t0=
     else
         _us_last_ms=
@@ -252,7 +262,7 @@ _us_armed=
 _us_preexec() {
     [[ -n $_us_armed ]] || return 0
     _us_armed=
-    _us_cmd_t0=${EPOCHREALTIME//[!0-9]/}
+    _us_now; _us_cmd_t0=$REPLY
     local h
     # BASH_COMMAND stays the trapped command while the trap runs.
     for h in "${_us_preexec_hooks[@]}"; do "$h" "$BASH_COMMAND"; done
@@ -263,20 +273,33 @@ _us_install_precmd() {
     local -a pc=()
     local e
     if [[ ${PROMPT_COMMAND@a} == *a* ]]; then
-        for e in "${PROMPT_COMMAND[@]}"; do
-            [[ $e == _us_precmd || $e == _us_arm ]] && continue
-            # The title module sets the title; drop the system's own
-            # (/etc/bashrc's printf), which would overwrite it.
-            if [[ -n $_us_title ]]; then
-                case $e in *'\033]0;'* | *$'\e]0;'* | /etc/sysconfig/bash-prompt-*) continue ;; esac
-            fi
-            pc+=("$e")
-        done
+        pc=("${PROMPT_COMMAND[@]}")
     elif [[ -n $PROMPT_COMMAND ]]; then
         pc=("$PROMPT_COMMAND")
     fi
+    local -a keep=()
+    for e in "${pc[@]}"; do
+        [[ $e == _us_precmd || $e == _us_arm ]] && continue
+        # bash < 5.1 string form from an earlier install: unwrap it.
+        e=${e#_us_precmd$'\n'}
+        e=${e%$'\n'_us_arm}
+        [[ -z $e ]] && continue
+        # The title module sets the title; drop the system's own
+        # (/etc/bashrc's printf), which would overwrite it.
+        if [[ -n $_us_title ]]; then
+            case $e in *'\033]0;'* | *$'\e]0;'* | /etc/sysconfig/bash-prompt-*) continue ;; esac
+        fi
+        keep+=("$e")
+    done
     unset PROMPT_COMMAND
-    declare -ga PROMPT_COMMAND=(_us_precmd "${pc[@]}" _us_arm)
+    if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then
+        declare -ga PROMPT_COMMAND=(_us_precmd "${keep[@]}" _us_arm)
+    else
+        # bash < 5.1 runs only a string: one command per line, ours
+        # first and last (newlines are safe after a trailing ';').
+        local IFS=$'\n'
+        declare -g PROMPT_COMMAND="_us_precmd"$'\n'"${keep[*]}"$'\n'"_us_arm"
+    fi
 
     # Leave someone else's DEBUG trap alone (timing just stays off).
     local current

@@ -154,13 +154,19 @@ _us_shellctl_timing() {
 }
 
 _us_print_timings() {
+    if [[ -z $EPOCHREALTIME ]]; then
+        echo "  bash $BASH_VERSION has no sub-second clock: whole startup and per-module"
+        echo "  times need bash 5.0+."
+        return 0
+    fi
     local e total=0
     for e in "${_us_timings[@]}"; do (( total += ${e%% *} )); done
     printf '%s\n' "${_us_timings[@]}" | sort -rn | while read -r us name; do
         printf '  %7.1f ms  %s\n' "$(( us / 100 ))e-1" "$name"
     done
     printf '  %7.1f ms  all modules\n' "$(( total / 100 ))e-1"
-    printf '  %7.1f ms  whole startup, including /etc/bashrc\n' "$(( (${EPOCHREALTIME//[!0-9]/} - _us_t_start) / 100 ))e-1"
+    _us_now
+    printf '  %7.1f ms  whole startup, including /etc/bashrc\n' "$(( (REPLY - _us_t_start) / 100 ))e-1"
 }
 
 _us_shellctl_doctor() {

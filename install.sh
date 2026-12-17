@@ -102,8 +102,8 @@ preflight() {
         problems=1
     fi
     ver=$(bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"')
-    if [[ ${ver%%.*} -lt 5 || ( ${ver%%.*} -eq 5 && ${ver#*.} -lt 1 ) ]]; then
-        say "WARNING: bash here is $ver; user-setup needs 5.1+, so shells will only get the"
+    if [[ ${ver%%.*} -lt 4 || ( ${ver%%.*} -eq 4 && ${ver#*.} -lt 4 ) ]]; then
+        say "WARNING: bash here is $ver; user-setup needs 4.4+, so shells will only get the"
         say "         system defaults (and say so at startup)."
         problems=1
     fi
