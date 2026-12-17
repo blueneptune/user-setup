@@ -203,6 +203,15 @@ X
     check "first Tab loads the real completion" grep -q 'rc=124' <<<"$out"
 fi
 
+echo "repo moved or deleted"
+cp -a "$repo" "$sandbox/copy"
+HOME="$H" "$sandbox/copy/install.sh" >/dev/null 2>&1
+rm -rf "$sandbox/copy"
+out=$(ish <<<'type -t shellctl || echo no-shellctl; exit')
+check "says why it didn't load" grep -q 'user-setup: not loaded: .* is missing' <<<"$out"
+check "still a working shell" grep -q no-shellctl <<<"$out"
+HOME="$H" "$repo/install.sh" >/dev/null 2>&1
+
 echo "uninstall"
 HOME="$H" "$repo/install.sh" --uninstall >/dev/null 2>&1
 check "original .bashrc restored" grep -q 'export FOO=bar' "$H/.bashrc"

@@ -18,8 +18,11 @@ _us_t_start=${EPOCHREALTIME//[!0-9]/}
 [ -f /etc/bashrc ] && . /etc/bashrc
 
 # bash 5.1+ only (RHEL 9+, Fedora, Debian 12+, Ubuntu 22.04+); older ones
-# just get the system defaults above.
+# get the system defaults above, and are told so.
 if (( BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1) )); then
+    case $- in
+        *i*) printf 'user-setup: not loaded: needs bash 5.1 or newer, this is %s.\n' "$BASH_VERSION" >&2 ;;
+    esac
     return 0
 fi
 

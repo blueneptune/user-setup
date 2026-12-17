@@ -58,6 +58,7 @@ if [ -r "\$USERSETUP_HOME/home/bashrc" ]; then
     . "\$USERSETUP_HOME/home/bashrc"
 elif [ -f /etc/bashrc ]; then
     . /etc/bashrc    # repo gone: fall back to the system defaults
+    case \$- in *i*) echo "user-setup: not loaded: \$USERSETUP_HOME is missing. Re-clone it, or run install.sh from its new place." >&2 ;; esac
 fi
 EOF
             ;;
@@ -90,12 +91,33 @@ EOF
     echo "# moving them to ~/.config/user-setup/local.sh (shellctl doctor lists them)."
 }
 
+# Problems that would leave the setup installed but never loaded.
+preflight() {
+    local shell ver problems=0
+    shell=$(getent passwd "$(id -un)" 2>/dev/null | cut -d: -f7)
+    shell=${shell:-$SHELL}
+    if [[ ${shell##*/} != bash ]]; then
+        say "WARNING: your login shell is $shell, so bash's startup files are never read."
+        say "         Switch with: chsh -s $(command -v bash)   (then log out and back in)"
+        problems=1
+    fi
+    ver=$(bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"')
+    if [[ ${ver%%.*} -lt 5 || ( ${ver%%.*} -eq 5 && ${ver#*.} -lt 1 ) ]]; then
+        say "WARNING: bash here is $ver; user-setup needs 5.1+, so shells will only get the"
+        say "         system defaults (and say so at startup)."
+        problems=1
+    fi
+    (( problems )) && echo
+    return 0
+}
+
 install() {
     local stamp backup f target old_tail
     stamp=$(date +%Y%m%d-%H%M%S)
     backup="$backup_root/$stamp"
 
     echo "user-setup: installing from $repo"
+    preflight
     for f in "${managed[@]}"; do
         target="$HOME/$f"
         old_tail=$(tail_of "$target" | sed '1,2{/^# Lines below were added\|^# moving them to/d}')
